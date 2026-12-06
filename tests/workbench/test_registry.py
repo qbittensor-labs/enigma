@@ -24,6 +24,7 @@ from workbench.cli import cli
 def test_shipped_slugs():
     assert shipped_slugs() == [
         "breaking-rsa",
+        "breaking-btc",
         "hardening-quantum-proof",
         "mock",
     ]

@@ -44,6 +44,7 @@ def find_entry_point(
 
     defaults = {
         "breaking_rsa": ["breaking_rsa.py"],
+        "breaking_btc": ["breaking_btc.py"],
         "hardening_quantum_proof": ["hardening_quantum_proof.py"],
         "mock": ["mock_solution.py"],
     }

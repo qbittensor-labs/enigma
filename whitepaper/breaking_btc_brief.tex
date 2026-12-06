@@ -1,0 +1,256 @@
+\documentclass[11pt]{article}
+
+% ---------------------------------------------------------------------------
+% Breaking BTC --- plain-language brief (investors & media)
+% Compile with:  tectonic whitepaper/breaking_btc_brief.tex
+% ---------------------------------------------------------------------------
+
+\usepackage[T1]{fontenc}
+\usepackage{amssymb}
+\usepackage{newtxtext}
+\usepackage{helvet}
+\usepackage[margin=1in]{geometry}
+\usepackage{xcolor}
+\definecolor{qbtl}{RGB}{28,74,140}
+\definecolor{qbtllight}{RGB}{232,240,250}
+\definecolor{warm}{RGB}{224,138,20}
+\definecolor{good}{RGB}{40,140,90}
+\definecolor{ink}{RGB}{30,34,40}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{decorations.pathmorphing}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+
+\color{ink}
+\titleformat{\section}{\sffamily\large\bfseries\color{qbtl}}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.5ex plus .3ex}{0.6ex}
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{qbtl}Breaking BTC}
+\fancyhead[R]{\small\sffamily A plain-language brief}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newtcolorbox{keybox}{colback=qbtllight,colframe=qbtl,boxrule=0.8pt,
+  arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt}
+\newtcolorbox{shockbox}{colback=warm!8,colframe=warm,boxrule=0.8pt,
+  arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt}
+
+\begin{document}
+
+\begin{center}
+  \includegraphics[width=5.4cm]{qbtl-logo-black.png}\\[0.9em]
+  {\sffamily\bfseries\LARGE\color{qbtl} Breaking BTC}\\[0.35em]
+  {\sffamily\large A public stress-test of the cryptography that secures Bitcoin}\\[0.5em]
+  {\small\itshape A plain-language brief for investors and media --- no mathematics required}
+\end{center}
+\vspace{0.4em}
+
+\begin{keybox}
+\textbf{The short version.} Every Bitcoin is protected by one digital lock:
+elliptic-curve cryptography. It guards well over a trillion dollars---and it is the
+one widely used lock that a future quantum computer is \emph{known} to break.
+\textbf{Breaking BTC} is an open, ongoing competition that pays a global community to
+pick scaled-down versions of that exact lock, on Bitcoin's real curve, on identical
+hardware under a strict time limit. It turns ``we think it's safe'' into ``here is
+exactly how hard it is to break, measured in public''---and it doubles as a live
+countdown to the day quantum machines can do it for real.
+\end{keybox}
+
+\section{What is this?}
+Every Bitcoin wallet has a \textbf{private key} (a secret number) and a
+\textbf{public key} (derived from it, and shareable). The security of Bitcoin rests
+on a single assumption: that no one can work \emph{backwards} from the public key to
+the private key. The mathematics that makes that hard is called \textbf{elliptic-curve
+cryptography}, and Bitcoin uses a specific curve known as secp256k1.
+
+Think of the public key as a keyhole and the private key as the key. Anyone can see
+the keyhole; the promise is that no one can carve a working key just by staring at it.
+Break that promise and you can spend someone else's Bitcoin.
+
+There is a public way to test how strong this really is. In 2015 an anonymous creator
+funded a series of Bitcoin ``puzzle'' wallets whose private keys were deliberately
+drawn from progressively larger ranges, and published many of their public keys---an
+open invitation to try to work backwards. Some have been solved; the hardest remain
+standing. Breaking BTC turns that scattered, informal contest into a rigorous,
+funded, always-on scoreboard.
+
+\section{Why does it matter?}
+\begin{itemize}[leftmargin=1.3em,itemsep=0.25em]
+\item \textbf{The stakes are enormous.} This one lock secures over a trillion dollars
+of Bitcoin (and much of Ethereum). Knowing its true strength is not academic.
+\item \textbf{This is the lock quantum computers break.} Unlike the new
+``post-quantum'' locks being installed elsewhere, Bitcoin's lock is \emph{not}
+quantum-resistant. A large enough quantum computer could pick it directly. Bitcoin's
+lock is living on borrowed time; the only question is how much.
+\item \textbf{The clock is already running.} Millions of coins sit in wallets whose
+public keys are already exposed. An adversary can record them today and break them
+the day the hardware arrives---``harvest now, decrypt later.'' The sooner we measure
+how close that day is, the sooner the ecosystem can act.
+\end{itemize}
+
+\section{What we actually do}
+It is a \textbf{public contest to pick the lock, at increasing difficulty.} We build a
+ladder of scaled-down versions of Bitcoin's real lock---the private key hidden in a
+range that starts small and doubles at every rung. We publish the public key and
+invite anyone to recover the private key. Everyone gets the \emph{same} computer (a
+single high-end graphics card) and the \emph{same} four hours. Succeed, and you're
+paid and your method is published. We verify every claimed break instantly and
+independently---checking a recovered key is trivial, even though finding it is not.
+
+This is the crucial difference from the ``honeypot'' puzzle wallets already sitting
+on the blockchain as bait. When one of those is cracked, the winner simply takes the
+money and the world learns \emph{nothing} about how it was done---unless they choose
+to brag. In Breaking BTC the method \emph{is} the point: every break is captured,
+dated, and published, so each advance becomes shared knowledge and a marker on the
+public record of exactly how strong Bitcoin's lock really is.
+
+We run the identical contest for the old RSA lock (``Breaking RSA'') and for the new
+post-quantum locks (``Breaking PQC''). Same hardware, same clock. That lets us place
+three pillars of modern cryptography side by side---the lock we're retiring, the lock
+replacing it, and the lock securing Bitcoin---and, uniquely for Bitcoin, mark how far
+off the quantum threat really is.
+
+\section{How far will people get---and where should we expect a wall?}
+The graphic on the next page is the honest picture. In words:
+
+\begin{itemize}[leftmargin=1.3em,itemsep=0.25em]
+\item \textbf{The early rungs: expected.} Small ranges fall in seconds to minutes.
+They prove the contest works; they are not news.
+\item \textbf{The frontier: a genuine result.} On a single high-end GPU in four hours,
+today's best methods reach a specific range size. Matching it is a real achievement;
+pushing past it is a headline.
+\item \textbf{Beyond that: amazing.} Farther still is where large coordinated efforts
+(``pools'') have reached on the real puzzles. A single machine getting there would be
+a landmark.
+\item \textbf{The plateau: the whole point.} Somewhere the contest stalls---even the
+best can't get further in the budget. \textbf{That wall is the measurement}: a public
+number for how much of Bitcoin's lock a single machine can peel away in four hours.
+We expect it to sit \emph{far} below Bitcoin's real key size---the reassuring outcome,
+and a demonstrated safety margin rather than an assumed one.
+\end{itemize}
+
+\section{Will quantum computers do better? (Yes---and that's the point.)}
+Here Bitcoin is the opposite of the post-quantum story. The contest above is run by
+ordinary computers, and for them the difficulty grows exponentially. But a large
+quantum computer would not climb the ladder at all---it would take the elevator. The
+mathematics that makes Bitcoin's lock hard for classical machines simply dissolves
+under a known quantum algorithm.
+
+Today's quantum computers are far too small and error-prone to threaten real Bitcoin
+keys---the largest public quantum attack so far broke a 15-bit key. But the gap is
+closing fast: a 2026 Google estimate puts a full break at under half a million
+physical qubits running for under half an hour, down from millions in earlier
+estimates. There is no easy way
+to upgrade Bitcoin's lock, and the exposure is already on the books. Breaking BTC is
+exactly where the first credible quantum-assisted break would show up in public---an
+early-warning siren worth having.
+
+\begin{shockbox}
+\textbf{What would a shocking result look like?} Two kinds. \emph{Classically:} if
+someone cracked a range approaching Bitcoin's real key size on ordinary hardware, it
+would mean the lock securing a trillion dollars is far weaker than believed---and
+we'd know before an attacker used it quietly. \emph{With quantum help:} if a quantum
+device solved a range far beyond what its size should allow, it would be the first
+public sign that ``Q-day'' for Bitcoin is arriving---the single most important
+warning the ecosystem could receive. We consider both unlikely today. The point of
+Breaking BTC is to be the place the world finds out first, with time to respond.
+\end{shockbox}
+
+\section{Why this matters for qBitTensor Labs}
+Breaking BTC places the company at the center of one of the most consequential
+questions in both crypto and quantum computing: \emph{how safe is the cryptography
+under Bitcoin, and how close is the quantum threat?} It produces continuous,
+verifiable, public data on that question; it draws the world's best talent onto our
+network; and it makes the frontier---classical today, quantum tomorrow---something
+anyone can watch in real time. It is a rallying point, a research instrument, and a
+public benchmark at once.
+
+\vfill
+{\small\itshape qBitTensor Labs --- advancing quantum computing and cryptographic
+science on decentralized infrastructure. Enigma / Subnet~63. Breaking BTC uses
+freshly generated random keys at reduced scale and never targets real, funded
+wallets. Figures and thresholds are illustrative; prize levels and standings are
+published at qbittensorlabs.com. This document makes no representation regarding token
+prices or timelines. A full technical white paper is available separately.}
+
+\clearpage
+
+% ===========================================================================
+% The ladder graphic
+% ===========================================================================
+\begin{center}
+{\sffamily\bfseries\Large\color{qbtl} How far do we expect the world to get?}\\[0.3em]
+{\itshape One ordinary computer, four hours. Higher is harder. No numbers needed.}
+\end{center}
+\vspace{1.2em}
+
+\begin{center}
+\begin{tikzpicture}[font=\sffamily]
+  \def\w{2.2}
+  \def\x{0}
+
+  \fill[good!30]  (\x,0)   rectangle (\x+\w,1.7);   % warm-up
+  \fill[qbtl!22]  (\x,1.7) rectangle (\x+\w,4.1);   % single-GPU frontier
+  \fill[warm!30]  (\x,4.1) rectangle (\x+\w,6.1);   % pool / amazing
+  \fill[gray!14]  (\x,6.1) rectangle (\x+\w,7.3);   % uncharted
+  \draw[qbtl!55,thick] (\x,0) rectangle (\x+\w,7.3);
+
+  \draw[warm,very thick,dashed] (\x-0.2,4.9) -- (\x+\w+0.2,4.9);
+
+  \draw[qbtl!55,thick,decorate,decoration={zigzag,segment length=6pt,amplitude=3pt}]
+       (\x,7.3) -- (\x+\w,7.3);
+  \draw[qbtl!55,thick,decorate,decoration={zigzag,segment length=6pt,amplitude=3pt}]
+       (\x,8.5) -- (\x+\w,8.5);
+  \node[gray!60,font=\sffamily\small\itshape] at (\x+\w/2,7.9) {\ldots a very long way \ldots};
+
+  \fill[qbtl] (\x,8.5) rectangle (\x+\w,9.9);
+  \draw[qbtl!55,thick] (\x,8.5) rectangle (\x+\w,9.9);
+  \node[white] at (\x+\w/2,9.2) {\Large$\bigstar$};
+
+  % quantum elevator arrow (skips the whole ladder)
+  \draw[warm!80!black, very thick, ->, >=latex]
+       (\x-0.75,0.3) .. controls (\x-1.5,4) and (\x-1.5,6) .. (\x-0.75,9.1);
+  \node[warm!75!black, font=\sffamily\small\bfseries, rotate=90, anchor=south]
+       at (\x-1.65,4.9) {a quantum computer takes the elevator};
+
+  \def\lx{2.75}
+  \node[anchor=west,text width=8.6cm] at (\lx,0.85)
+    {\textbf{\color{good!55!black}Warm-up ranges.} {\small Cracked in seconds---expected.}};
+  \node[anchor=west,text width=8.6cm] at (\lx,2.7)
+    {\textbf{\color{qbtl}Single-GPU frontier.} {\small What one machine reaches in four hours. Matching it is a genuine result.}};
+  \node[anchor=west,text width=8.6cm] at (\lx,5.5)
+    {\textbf{\color{warm!68!black}Pool territory {\normalfont---} \emph{amazing}.} {\small Where large pooled efforts have reached. One machine here: a landmark.}};
+  \node[anchor=west,text width=8.6cm] at (\lx,6.7)
+    {\textbf{\color{gray!50!black}Uncharted.} {\small What the contest exists to find out.}};
+  \node[anchor=west,text width=8.6cm] at (\lx,9.2)
+    {\textbf{\color{qbtl}Bitcoin's real keys.} {\small Cracking here on one computer in four hours would be a \textbf{shocking, field-rewriting} result---and we expect it to stay far out of reach \emph{for classical computers}.}};
+
+  \node[anchor=west,text width=8.6cm,warm!72!black,font=\small] at (\lx,4.25)
+    {\textbf{$\blacktriangleleft$ Expected plateau} --- the wall we measure.};
+
+\end{tikzpicture}
+\end{center}
+
+\vspace{1.2em}
+\begin{center}
+\begin{minipage}{0.86\linewidth}
+\small\itshape
+How to read this: the colored bar is the range a single ordinary computer can crack in
+four hours. We expect the world to climb toward the amber zone and stall at a wall
+(the dashed line)---and that wall is the first public measurement of Bitcoin's
+real-world lock strength. The gap above the break is the safety margin of Bitcoin's
+actual keys: large, for classical machines. The curved arrow is the catch: a
+large quantum computer bypasses the whole ladder at once, which is why Bitcoin's lock
+is the one on a clock.
+\end{minipage}
+\end{center}
+
+\end{document}
