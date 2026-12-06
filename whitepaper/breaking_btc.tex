@@ -1,0 +1,846 @@
+\documentclass[11pt]{article}
+
+% ---------------------------------------------------------------------------
+% Breaking BTC --- white paper.  Compile with: tectonic whitepaper/breaking_btc.tex
+% ---------------------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.4ex plus .3ex}{0.8ex}
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{1.2em}
+\titleformat{\part}[display]{\normalfont\centering\scshape\large}{\partname~\thepart}{0.4em}{\bfseries}
+\titlespacing*{\part}{0pt}{1.2ex}{0.6ex}
+
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\itshape Breaking BTC}
+\fancyhead[R]{\small\itshape qBitTensor Labs \textbullet\ Enigma / Subnet 63}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newcommand{\G}{\mathbf{G}}
+\newcommand{\Q}{\mathbf{Q}}
+
+\title{\vspace{-1.6em}\includegraphics[width=6.2cm]{qbtl-logo-black.png}\\[0.7em]
+\textbf{\Large Breaking BTC}\\[0.4em]
+\large A Public Stress-Test of the Elliptic-Curve Cryptography\\ Securing Bitcoin}
+\author{}
+\date{\small qBitTensor Labs \textbullet\ Enigma / Subnet 63}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent
+Every Bitcoin is protected by a single mathematical assumption: that recovering a
+private key from its public key, the \emph{elliptic-curve discrete-logarithm
+problem} (ECDLP) on the curve \textbf{secp256k1}, is computationally infeasible.
+That assumption guards on the order of a trillion dollars of assets, and, like RSA,
+it is broken outright by a large enough quantum computer running Shor's algorithm,
+at a lower qubit cost than RSA. \textbf{Breaking BTC} is a continuously
+running, incentivized, reproducible challenge that measures the real-world
+hardness of that problem. It hands participants \emph{scaled-down} instances on
+Bitcoin's actual curve (recover a private key known to lie in a bounded
+interval) on identical hardware and a fixed four-hour budget, and pays them when
+they succeed. It formalizes the frontier already visible in the real ``Bitcoin
+puzzle'' transactions, turns it into a public scoreboard, and places it alongside
+its sibling challenge Breaking RSA so that two pillars of modern cryptography,
+integer factorization and elliptic curves, can be tracked under one operational
+yardstick. This paper describes
+the challenge, its mathematics and engineering, the quantum context, and how to
+participate through Bittensor or at qbittensorlabs.com. It is the initial design, and
+we expect to refine it as participants and validators put it to use.
+\end{abstract}
+
+\part{Overview}
+
+\section{Why this matters}
+A large share of the digital signatures in use today (every Bitcoin and Ethereum
+transaction, much of the TLS that secures the web) relies on \textbf{elliptic-curve
+cryptography (ECC)}. Its security rests on one problem: given a public key
+$\Q = k\cdot\G$ formed by adding a base point $\G$ to itself $k$ times, recovering
+the secret multiplier $k$ is believed infeasible. For Bitcoin the curve is
+\textbf{secp256k1}, and $k$ is your private key.
+
+Two facts make this uniquely worth measuring in public. First, the \textbf{stakes}:
+secp256k1 secures on the order of a trillion dollars of Bitcoin alone. Second, and
+unlike the lattice-based post-quantum standards, \textbf{ECC is not
+quantum-resistant}: a large enough quantum computer running Shor's algorithm
+recovers $k$ efficiently. ECC is the cryptography quantum computers break
+\emph{first}.
+
+As with RSA, the way to earn confidence is to watch the world's best try to break
+it, in the open, at increasing scale, and to know exactly how far they get. The
+elliptic-curve world already has a natural public frontier (the ``Bitcoin puzzle''
+transactions, below), but no fixed, incentivized, apples-to-apples measurement of
+it. Breaking BTC provides one.
+
+\section{The central idea}
+\begin{quote}
+\textbf{Breaking RSA} asks how large a number can be factored in four hours on one
+GPU. \textbf{Breaking BTC} asks: \emph{how large a Bitcoin private-key range can be
+cracked in four hours on one GPU?}
+\end{quote}
+It is the same fixed hardware and four-hour clock, now pointed at the
+elliptic-curve mathematics on every Bitcoin, and at the cryptographic pillar with
+the nearest quantum expiry date.
+
+\section{What ``breaking it at small scale'' means}
+We do \textbf{not} attempt to break real 256-bit Bitcoin keys; that should be
+infeasible, which is the point. Instead we take the \emph{same} problem on Bitcoin's
+\emph{real} curve and shrink its one security-critical parameter: the size of the
+private key. In each challenge the private key $k$ is known to lie in an interval
+$[1, 2^{n})$, and the difficulty is the interval bit-width $n$. We start at small
+$n$ (crackable in seconds) and climb toward the full 256 bits.
+
+The construction is not artificial: it is exactly how the famous \textbf{Bitcoin
+puzzle} transactions are built (private keys drawn from bounded intervals, with the
+public keys of many deliberately published), and it is how those puzzles are being
+solved today. Somewhere up the ladder, the best hardware and algorithms hit a wall.
+That wall is the measurement we publish: how much elliptic-curve security a single
+machine can peel away in four hours. Read against the 256-bit keys Bitcoin actually
+uses, it is also a concrete marker of how far off the quantum cliff still is.
+
+\paragraph{Why four hours on one GPU: a test bed that scales.} The small, fixed
+envelope is deliberate. Four hours on one identical card is a controlled
+measurement: every entrant runs on the same clock and the same silicon, so a result
+reflects method rather than hardware budget. The metric also generalizes upward. An
+algorithm that extracts more discrete-logarithm progress per GPU-hour than the best
+public solver is a better algorithm at any scale, and that same per-card efficiency,
+multiplied across an HPC cluster, is what moves the real puzzle frontier. Shrinking
+the interval changes only the budget, not the curve or the mathematics, so the
+contest isolates the one variable that matters: capability per unit of compute.
+
+\section{Why a Bittensor subnet is the right instrument}
+Rather than one lab running one experiment, Breaking BTC draws on a global pool of
+economically motivated participants who attack the same reproducible instances on
+identical hardware, continuously, while the subnet's validators independently verify
+every claimed break.
+
+\paragraph{What is new, relative to the Bitcoin puzzle?} The puzzle already invites
+the world to break interval ECDLP. What Breaking BTC adds is discipline of
+measurement and, above all, capture of \emph{method}:
+\begin{itemize}[leftmargin=1.5em,itemsep=0.1em]
+  \item \textbf{The method is captured, not only the outcome.} A honeypot address
+    teaches nothing: whoever cracks it sweeps the funds, and the technique stays
+    private unless the winner chooses to boast. In Breaking BTC the winning
+    \emph{solver} is the deliverable (submitted, independently verified, and published
+    under AGPL-3.0), so we learn how each break was achieved and when the frontier
+    moved. Every solve becomes dated, reproducible public knowledge rather than an
+    anonymous disappearance of coins.
+  \item \textbf{Fixed, identical hardware and a fixed four-hour envelope}, so results
+    are comparable across time, across entrants, and against the sibling Breaking
+    RSA challenge, which the open-ended puzzle is not.
+  \item \textbf{A fresh random instance drawn per submission}, so the challenge
+    measures \emph{capability}, not luck or a land-grab. (The puzzle's \#66 solve was
+    infamously front-run in the mempool by a bot; a per-submission instance removes
+    that failure mode entirely.)
+  \item \textbf{Continuous, sustained incentives} in place of a static one-time pot.
+\end{itemize}
+Together these turn scattered, private effort into a comparable and well-documented
+scoreboard.
+
+\part{Technical Specification}
+
+\section{Background: ECDLP, secp256k1, and Bitcoin}
+An elliptic curve over a finite field $\mathbb{F}_p$ is the set of points $(x,y)$
+satisfying a cubic equation, plus a point at infinity; points can be ``added'' by a
+geometric rule, making the set a finite abelian group. \textbf{secp256k1}, Bitcoin's
+curve, is $y^2 = x^3 + 7$ over the prime field $\mathbb{F}_p$ with
+$p = 2^{256}-2^{32}-977$. Its base point $\G$ generates a group of prime order
+$N \approx 2^{256}$ (cofactor $1$), so every nonzero multiple of $\G$ is a valid
+public key and each corresponds to a unique private key.
+
+A Bitcoin private key is a scalar $k$; the public key is $\Q = k\cdot\G$ (repeated
+point addition); the address is a hash of $\Q$. Signing with ECDSA proves knowledge
+of $k$ without revealing it. The \textbf{security of the whole edifice reduces to the
+ECDLP}: given $\G$ and $\Q$, find $k$. The best generic classical attack costs about
+$2^{128}$ operations for a 256-bit order, which is infeasible. (Real-world ECDSA failures are
+almost always implementation bugs, e.g.\ repeated signing nonces, not ECDLP breaks;
+this challenge targets the ECDLP itself.)
+
+A note on exposure that motivates the design: an address is a \emph{hash} of the
+public key, so an unspent, never-reused address reveals only that hash. But the
+public key itself is published the moment the address is spent from, and for P2PK
+outputs and any reused address it is already public. Exposed public keys are the
+direct target of an ECDLP attack (and of a future quantum attack); the Bitcoin
+puzzle exposes them deliberately.
+
+\section{The challenge instance}
+An instance at difficulty $n$ is generated as follows.
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.15em]
+  \item Sample a 256-bit master seed $\mu \leftarrow \texttt{secrets.randbits(256)}$ (CSPRNG).
+  \item Derive the private key uniformly in the interval. With $B = \min(2^{n}, N)$
+    and a 512-bit SHAKE-256 output (so the modular bias is below $2^{-250}$),
+    $k = 1 + \big(\mathrm{SHAKE\text{-}256}_{512}(\mu) \bmod (B-1)\big) \in [1, B)$.
+  \item Compute the public key $\Q = k\cdot\G$ on secp256k1.
+\end{enumerate}
+The solver receives $(n, \Q)$ on the fixed curve secp256k1 and must output $k$. The
+curve is never scaled or altered, and the base point is always Bitcoin's standard
+$\G$; only the interval shrinks. (The code treats the base point as a parameter, but
+it is always set to $\G$: the target is Bitcoin's keys, not elliptic curves in
+general.)
+
+\section{Verification: an exact predicate}\label{sec:verify}
+Verification is a single elliptic-curve scalar multiplication: no simulator, no
+floating point, no tolerance, and \emph{no probabilistic argument}. A submission
+$k^{\star}$ is accepted iff:
+\[
+\textbf{(i)}\ \ 1 \le k^{\star} < \min(2^{n}, N),
+\qquad
+\textbf{(ii)}\ \ k^{\star}\cdot\G = \Q,
+\qquad
+\textbf{(iii)}\ \ k^{\star} = k.
+\]
+Because $\G$ generates a group of \textbf{prime order} $N$, the discrete logarithm
+of $\Q$ is \emph{unique} in $\{0,\dots,N-1\}$. Keys are drawn from
+$[1,\min(2^{n},N)) \subseteq [1,N)$. Capping the interval at the group order means
+that even the full-width Satoshi Line ($n{=}256$) is Bitcoin's real keyspace $[1,N)$
+rather than $[1,2^{256})$, which would overshoot $N$ and admit two representatives
+($k$ and $k{+}N$) of the same key. Within $[1,N)$ the restriction leaves
+\emph{exactly} one solution for a well-formed instance, so (i)+(ii) already determine
+$k$ with certainty. There is no ``unique-decoding regime'' to assume; the uniqueness
+here is a theorem rather than a heuristic. Condition (iii) is
+belt-and-suspenders that makes a false accept impossible even against a malformed
+instance. The solver cannot exploit (iii): the key is never transmitted (only the
+\emph{public} key $\Q$ is, which reveals nothing without solving the ECDLP), and a
+random guess lands in the interval-restricted solution set with probability
+$2^{-n}$. Hostile inputs (non-integers, enormous values, out-of-interval keys, or
+$k+N$, which generates the same point but fails the range test) are rejected before
+any curve arithmetic.
+
+\section{The attack surface}
+For a private key confined to a known interval of width $W = 2^{n}$, the method of
+choice is \textbf{Pollard's kangaroo} (the ``lambda'' method). Two herds of
+pseudo-random walks (a \emph{tame} herd started from a known position and a
+\emph{wild} herd started from $\Q$) take jumps determined by the current point,
+recording ``distinguished'' points until a tame and a wild walk collide; the
+collision reveals $k$. The expected work is
+\[
+  \mathbb{E}\!\left[\,\#\text{group ops}\,\right]
+  \;\approx\;
+  \underbrace{c}_{\substack{\text{kangaroo}\\[-1pt]\text{constant}\\[-1pt] 1.15\text{--}2}}
+  \;\cdot\;
+  \underbrace{\sqrt{W}}_{=\,2^{n/2}}
+  \,,
+  \qquad W = 2^{n},
+\]
+with \emph{negligible} memory, which is why it (rather than baby-step/giant-step,
+which needs $2^{n/2}$ memory) is what actually solves the exposed-key Bitcoin puzzles.
+Pollard's rho attacks the full group at the same $\sim2^{n/2}$ cost when no interval
+is known. Kangaroo is the best \emph{known} method, and so it is the yardstick: it
+sets the difficulty scale and the baseline every milestone is measured against. It is
+not the expected path: how a solver gets there is up to the participant, and any
+approach is welcome (\S\ref{sec:breakthrough}). Figure~\ref{fig:wall} first shows, on a linear scale, why a mere ladder of
+bit-widths behaves like a wall; Figure~\ref{fig:cost} then plots the same cost on a
+log axis against difficulty.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.92\linewidth, height=6.4cm,
+    xlabel={Interval bit-width $n$},
+    ylabel={Attack cost, fraction of the full $2^{128}$ \;(linear)},
+    xmin=0, xmax=256, ymin=0, ymax=1.03,
+    xtick={0,32,64,96,128,160,192,224,256},
+    ytick={0,0.25,0.5,0.75,1},
+    grid=both, grid style={gray!14},
+    samples=400, domain=0:256,
+    tick label style={font=\small}, label style={font=\small},
+    clip=false,
+]
+% last-2-bits reference: the top half of the wall is the final 2 bits of width
+\draw[gray!60, densely dashed] (axis cs:0,0.5)--(axis cs:254,0.5);
+\draw[gray!60, densely dashed] (axis cs:254,0)--(axis cs:254,0.5);
+\addplot[black, very thick, smooth] {exp((x-256)*0.34657359)};
+\node[anchor=west, font=\scriptsize, align=left, gray!55!black]
+  at (axis cs:4,0.30)
+  {Every exposed-key puzzle ever solved ($n\lesssim135$)\\ is down here, near zero.};
+\draw[->, gray!55!black] (axis cs:60,0.26) to[bend left=12] (axis cs:120,0.02);
+\node[anchor=east, font=\scriptsize, align=right, black] at (axis cs:252,0.78)
+  {the last 2 bits ($254{\to}256$) cost\\ as much as \emph{everything} below them};
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Why the ladder is a wall} (illustrative). Kangaroo cost
+$\sim2^{n/2}$ plotted on a \emph{linear} axis, normalized so the full 256-bit key
+(the Satoshi Line) is $1$. Because cost doubles every two bits of width, the curve is
+flat-then-vertical: widening the interval by its final two bits ($254\to256$) adds as
+much work as the entire remainder of the keyspace below it (a geometric series with
+ratio~2). Every interval ever broken in public sits in the sliver near zero.}
+\label{fig:wall}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.92\linewidth, height=8.2cm,
+    xlabel={Interval bit-width $n$ (challenge difficulty)},
+    ylabel={Est.\ attack cost, $\log_2(\text{operations})$ \; (logarithmic)},
+    xmin=64, xmax=170, ymin=20, ymax=88,
+    xtick={64,80,96,110,130,150,170},
+    ytick={20,30,40,50,60,70,80},
+    grid=both, grid style={gray!14},
+    legend pos=south east, legend cell align=left,
+    every axis plot/.append style={very thick},
+    tick label style={font=\small}, label style={font=\small},
+]
+% live-contest band (illustrative), drawn behind everything
+\fill[green!55!black, opacity=0.10] (axis cs:90,20) rectangle (axis cs:100,88);
+\node[font=\scriptsize\itshape, green!30!black, anchor=south, rotate=90]
+  at (axis cs:91.2,52) {live contest ($n\approx90\text{--}100$)};
+% wall-clock reference lines (illustrative GPU kangaroo rate ~2^34 jumps/s)
+\draw[gray!65, densely dashed] (axis cs:64,34)--(axis cs:170,34);
+\draw[gray!65, densely dashed] (axis cs:64,48)--(axis cs:170,48);
+\draw[gray!65, densely dashed] (axis cs:64,59)--(axis cs:170,59);
+\draw[gray!65, densely dashed] (axis cs:64,69)--(axis cs:170,69);
+\node[anchor=west, font=\scriptsize, gray!55!black] at (axis cs:65,35.4){$\approx$ 1 second};
+\node[anchor=west, font=\scriptsize, gray!55!black] at (axis cs:65,49.4){$\approx$ 4 hours \emph{(the budget)}};
+\node[anchor=west, font=\scriptsize, gray!55!black] at (axis cs:65,60.4){$\approx$ 1 year};
+\node[anchor=west, font=\scriptsize, gray!55!black] at (axis cs:65,70.4){$\approx$ 1{,}000 years};
+
+\addplot[black] coordinates {(64,32)(80,40)(96,48)(110,55)(130,65)(150,75)(170,85)};
+\addlegendentry{Pollard kangaroo ($\sim 2^{n/2}$, one GPU)}
+
+% difficulty-regime markers (illustrative bands, not numbered milestones)
+\draw[gray!55, dotted] (axis cs:95.5,20) -- (axis cs:95.5,78);
+\draw[gray!55, dotted] (axis cs:133,20) -- (axis cs:133,78);
+\node[font=\scriptsize, anchor=south] at (axis cs:95.5,78) {best public solver ($n_0\approx95.5$)};
+\node[font=\scriptsize, anchor=south] at (axis cs:133,78) {puzzles \#130/\#135};
+% Shor's algorithm (quantum): nearly flat in n -- OUR extrapolation (see caption)
+\addplot[blue!55!black, densely dashed] coordinates {(64,24)(170,26)};
+\addlegendentry{Shor (quantum), $\sim2^{24}\text{--}2^{26}$ Toffoli (\emph{our extrapolation})}
+\node[anchor=west, font=\scriptsize, blue!40!black] at (axis cs:65,22.2)
+  {nearly flat in $n$};
+\node[anchor=east, font=\scriptsize\itshape, black] at (axis cs:168,85.5)
+  {$\uparrow$ full secp256k1 ($n{=}256$): $\approx 2^{128}$, far off-chart};
+\end{axis}
+\end{tikzpicture}
+\caption{Estimated single-GPU attack cost versus difficulty. \textbf{The vertical
+axis is logarithmic}; because the kangaroo cost is $\sim 2^{n/2}$, the plot is a
+straight line of slope $\tfrac12$: cost grows \emph{exponentially} in the
+interval bit-width. Horizontal references translate operation counts into wall-clock
+time at a GPU kangaroo rate of $\sim\!2^{34}$ jumps per second, close to the
+19.4\,GKeys/s we measured on the validator card. There the best public solver's
+average run fills the four-hour budget at $n_0\approx95.5$ (Table~\ref{tab:baseline}), and the shaded
+\textbf{live-contest band} ($n\approx90\text{--}100$) is where beating the best public
+solver on the fixed card is in reach; the real puzzle record has single/few GPUs
+reaching $n\approx90\text{--}96$ while $n\gtrsim110$ (puzzles \#130/\#135) needs a pool.
+Bitcoin's real keys sit at $n=256$ ($\approx 2^{128}$ work), far above the plotted
+range. The near-flat \textbf{Shor line} shows a quantum attack's cost barely growing
+with key size; its vertical placement ($\sim2^{24}\text{--}2^{26}$ Toffoli gates) is
+\emph{our own extrapolation}, scaled down linearly in $n$ from Google Quantum AI's
+2026 full-key gate estimate (\S\ref{sec:quantum}), and is illustrative only; a large
+quantum computer collapses the classical curve to a low-order polynomial.}
+\label{fig:cost}
+\end{figure}
+
+\paragraph{The empirical frontier.} The Bitcoin puzzle transactions (created 2015,
+keys drawn from $[2^{k-1},2^k)$) are the live benchmark. For the subset whose
+\emph{public keys were published}, kangaroo on GPU pools has solved up to puzzle
+\textbf{\#130} ($\approx 2^{65}$ work) and \textbf{\#135} ($\approx 2^{67}$ work;
+solved July 2026, reportedly $\sim$5 months on $\sim$200 GPUs); a single
+high-end GPU (e.g.\ an RTX~4090 at $\sim\!14.5$ GH/s, RCKangaroo's published figure) clears an $n\approx90$ interval
+in about an hour and $n\approx94\text{--}96$ in about four. Separately, the largest
+\emph{full-group} ECDLP solved on a general prime-field curve remains
+\textbf{ECCp-109} (2002) and the \textbf{112-bit} secp112r1 (2009, $\sim\!2^{56}$
+effort, i.e.\ half the order); 131-bit and beyond are unsolved. These full-group
+records (Pollard rho on the whole group) calibrate the top of the ladder (the
+Satoshi Line), while the interval-puzzle numbers calibrate the interval rungs.
+
+\section{What we hope to see}\label{sec:breakthrough}
+Breaking BTC sets no expectation about method. Kangaroo is the best known approach
+today, but it is the starting line, not the finish. At a minimum we hope to be
+impressed. The real point of putting an open problem in front of innovators around
+the world is to be blown away: by radical breakthroughs that redefine the state of
+the art.
+
+Progress could come from many directions, e.g.:
+\begin{itemize}[leftmargin=1.5em,itemsep=0.1em]
+  \item \textbf{engineering}, e.g.\ faster kernels, better use of the card's memory
+    and parallelism, smarter distinguished-point strategy, careful tuning;
+  \item \textbf{algorithms}, e.g.\ new walk designs, new collision strategies, or ways
+    to exploit the structure of secp256k1 itself, such as its efficient endomorphism;
+  \item \textbf{ideas nobody has had yet}, which is the reason to run an open contest
+    at all.
+\end{itemize}
+
+The fixed card and fixed budget make the size of a result legible. Engineering gains
+tend to arrive as a steady climb, roughly two bits of interval width for each doubling
+of effective speed. Beyond that, for methods that treat the group as a black box,
+square-root cost is a proven floor (Shoup, 1997), so a result whose advantage keeps
+growing with $n$ would mean something specific to secp256k1 has been found. That
+would be a genuine advance in cryptanalysis, exactly the kind of result this challenge
+exists to surface, and our disclosure commitment would apply. Like the quantum red
+flag (\S\ref{sec:quantum}), it is a signal the board is built to make visible.
+
+\section{Difficulty and progression}
+Difficulty is the single knob $n$, the interval bit-width, and kangaroo work is
+$\sim2^{n/2}$ (Figure~\ref{fig:cost}). The same exponential curve that makes a small
+interval trivial makes each additional handful of bits exponentially harder, which
+turns one problem into an open-ended ladder rather than a fixed puzzle. A few
+natural regimes fall out of the four-hour, single-GPU budget:
+
+\begin{itemize}
+  \item \textbf{On-ramps} (roughly $n\lesssim80$): seconds to minutes with
+    off-the-shelf tools. These reproduce trivially solvable intervals to validate
+    solvers and seed the board; they are not where the contest lives.
+  \item \textbf{The single-GPU frontier} (roughly $n\approx90\text{--}100$): on the
+    validator card the best public solver averages under an hour near $n\approx90$
+    and fills the budget at $n_0\approx95.5$ (measured). This band is the live contest:
+    progress here means getting more out of the fixed hardware than the best public
+    solver does, by whatever means.
+  \item \textbf{Beyond single-GPU reach} ($n\gtrsim110$): where the exposed-key
+    Bitcoin puzzles sit (\#130 at $\approx2^{65}$; \#135 at $\approx2^{67}$,
+    reportedly $\sim$5 months on $\sim$200 GPUs), out of reach of one card in the
+    budget, and a marker for pooled effort or algorithmic advance.
+  \item \textbf{Full secp256k1} ($n=256$, the full keyspace $[1,N)$), the
+    \textbf{Satoshi Line}: a full Bitcoin key, 256 bits, about $2^{128}$ operations
+    with the best classical method. It is Bitcoin's real lock, a standing line that
+    classical hardware does not cross, and that a large quantum computer would
+    (\S\ref{sec:quantum}).
+\end{itemize}
+
+\paragraph{Passing means five for five.} To win, a solver must pass five complete
+validations. Each validation uses its own freshly generated key and gets its own
+four-hour window, and all five must recover the key, with no misses. Kangaroo
+run time is random: a collision can arrive early or late, and the five-for-five rule is
+what keeps luck out of the result. A solver whose
+average run is exactly four hours passes all five only about one time in twenty; one
+whose average run is half the budget passes about 80\% of the time, and one whose
+average run is a quarter of the budget virtually always passes. A solver two bits short
+of a milestone would need thousands of resubmissions to win by chance. The practical
+frontier therefore sits about three bits below the width at which the average run fills
+the budget, and milestones are set against that practical frontier. These figures come
+from the standard collision-time model; our 123 measured solves follow it closely.
+
+\paragraph{Measured baseline.} We benchmarked the reference solver on an NVIDIA RTX
+PRO 6000 Blackwell Workstation Edition (600\,W, sm\_120), the validator card, in
+November 2026: 123 timed solves on random keys at $n = 76$--$88$, all recovered
+correctly (Table~\ref{tab:baseline}). Here $n_0$ is the width at which the average
+run fills the four-hour budget.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Speed & $K$ & $n_0$ & \multicolumn{3}{c}{Passes all five validations at} \\
+\cmidrule(l){4-6}
+(GKeys/s) & & & $n_0-2.5$ & $n_0-1.5$ & $n_0+0.5$ \\
+\midrule
+19.4 & $1.18\pm0.07$ & $95.5\pm0.2$ & 94\% (93) & 56\% (94) & 1.4\% (96) \\
+\bottomrule
+\end{tabular}
+\caption{Measured reference-solver baseline on the validator card (RCKangaroo v4.0).
+$K$ is the effective kangaroo constant including distinguished-point and GPU
+overheads; widths in parentheses are the interval bit-widths for each pass rate.}
+\label{tab:baseline}
+\end{table}
+
+Funded challenges use a \textbf{minimum of $n\ge64$}, since a smaller interval is a
+matter of seconds. Specific funded
+targets are set by the subnet operator and published on the Enigma page; they advance
+over time as the frontier moves, rather than being fixed in advance here.
+
+\section{The quantum dimension}\label{sec:quantum}
+The post-quantum standards and ECC part ways on exactly this point. Lattice schemes
+such as ML-KEM are believed to resist quantum attack; \textbf{ECC does not}. Shor's
+algorithm solves the ECDLP in polynomial time, so a sufficiently large fault-tolerant
+quantum computer recovers any Bitcoin private key from its public key. For a key in an
+interval of width $2^{n}$ on secp256k1, whose field size is fixed at $b = 256$ bits,
+the whole security margin is the gap between these two scalings:
+\[
+  \underbrace{T_{\text{classical}}(n)\;\approx\;c\,2^{n/2}}_{\text{exponential in } n}
+  \qquad\xrightarrow{\ \ \text{Shor}\ \ }\qquad
+  \underbrace{T_{\text{quantum}}(n)\;=\;O\!\big(n\,b^{2}\big)}_{\substack{\text{linear in } n\text{; qubits set by } b}}.
+\]
+Shor needs about $n$ controlled point additions, each carried out in full 256-bit field
+arithmetic. Its gate count therefore grows only linearly with the interval width, and
+its qubit count is set by the field, not by the key: even a small-interval secp256k1 key
+needs most of a full-scale machine. (For a full key on a curve of size $b$, $n=b$ and
+the familiar $O(b^{3})$ follows.)
+
+\paragraph{The estimates keep shrinking.} Resource estimates for a full 256-bit
+secp256k1 break have fallen steadily: logical-qubit counts have roughly halved since
+2017, and physical-qubit estimates have fallen by well over an order of magnitude.
+Early analysis put it at roughly $2{,}330$ logical qubits (Roetteler, Naehrig, Svore, Lauter 2017) and,
+translated to hardware, $10^{7}$--$10^{8}$ physical qubits (Webber et al.\ 2022:
+$\sim\!13$M physical qubits for a one-day break, $\sim\!317$M for one hour, under
+surface-code assumptions). The leanest to date is the \textbf{March 2026 Google
+Quantum AI} estimate (Babbush, Zalcman, Gidney et al., with Ethereum Foundation and
+Stanford coauthors): \textbf{under $1{,}200$--$1{,}450$ logical qubits} and
+\textbf{$\le70$--$90$M Toffoli gates}, executable in \emph{minutes} on \textbf{fewer
+than half a million physical qubits} at a $10^{-3}$ error rate. (It reports two
+operating points: a low-qubit variant, $<\!1{,}200$ logical / $<\!90$M Toffoli, and a
+low-gate variant, $<\!1{,}450$ logical / $<\!70$M Toffoli.)
+
+\paragraph{The hardware is far away, but moving.} On real hardware, the largest
+public quantum attack on an elliptic-curve key is \textbf{15 bits} (Project Eleven's
+Q-Day Prize, awarded to Giancarlo Lelli on 24 April 2026; a $32{,}767$-point search
+space), up from \textbf{6 bits} in September 2025. That is a vast distance from the
+$2^{256}$ keyspace of a real key, but what matters is the \emph{rate} of change
+rather than the current record. How lean the attack \emph{circuit} can be is
+itself now a public contest: \textbf{ECDSA.fail} (Eigen Labs) scores candidate
+circuits for one secp256k1 point addition on the product of logical qubits and
+Toffoli gates; since its launch on 30 May 2026, submitters have reported low-qubit
+circuits as small as \textbf{676 logical qubits} (as of November 2026). These are
+resource estimates rather than hardware runs.
+
+\paragraph{Three moving lines.} Three quantities are moving at once:
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.1em]
+  \item \textbf{how far classical computers can go} (the frontier Breaking BTC
+    measures directly);
+  \item \textbf{how lean a quantum attack can get} (the Google 2026 estimate and the
+    ECDSA.fail benchmark);
+  \item \textbf{how fast quantum hardware grows} (the vendor roadmaps,
+    Figure~\ref{fig:roadmaps}).
+\end{enumerate}
+\textbf{When quantum breaks Bitcoin is set by two of them.} Q-Day is where rising
+hardware (3) meets the falling cost of the leanest attack (2). That crossing is the
+picture in Figure~\ref{fig:roadmaps}: roadmaps climbing toward a threshold band that
+itself keeps moving down as estimates improve. Classical progress does not move it,
+since no classical solver threatens a full key.
+
+\textbf{When to start worrying depends on all three.} The earliest real signal is the
+\emph{red flag}: the moment quantum hardware, running the leanest available attack,
+recovers a larger interval key than the best classical solver can. That is a crossing between the quantum line (2 and 3 together) and the
+classical line (1). qBitTensor Labs moves the classical line, in public and
+continuously, and in doing so defines the line the red flag has to cross.
+
+\paragraph{Expert surveys vs.\ vendor targets.} Two timelines are often quoted, and
+they are easy to mistake for a contradiction. Independent expert surveys of when a
+\emph{cryptographically relevant} machine might exist range from roughly \textbf{a
+decade to several decades}, and are openly contested. \textbf{Vendor roadmaps}, by
+contrast, publish targets that reach the $1{,}200$--$1{,}450$-logical-qubit range
+between about \textbf{2028 and 2033} (Figure~\ref{fig:roadmaps}). Both can hold at
+once: the first is a survey of \emph{independent expectation}; the second is a set of
+\emph{company targets}, dates on which vendors have historically slipped and lately
+sometimes accelerated. We quote both and label which is which. The reasonable reading
+is a wide and contested window rather than a date.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.92\linewidth, height=7.2cm,
+    xlabel={Target year}, ylabel={Logical qubits (vendor target, log scale)},
+    xmin=2025.6, xmax=2033.4, ymin=5, ymax=150000,
+    ymode=log, log basis y=10,
+    xtick={2026,2027,2028,2029,2030,2031,2032,2033},
+    xticklabel style={/pgf/number format/1000 sep=, font=\small},
+    grid=both, grid style={gray!14},
+    legend pos=north west, legend cell align=left, legend style={font=\scriptsize},
+    every axis plot/.append style={very thick, mark size=2pt},
+    tick label style={font=\small}, label style={font=\small},
+]
+% Google 2026 "cryptographically relevant" threshold band: 1,200-1,450 logical qubits
+\fill[red!50, opacity=0.12] (axis cs:2025.6,1200) rectangle (axis cs:2033.4,1450);
+\node[anchor=west, font=\scriptsize, red!45!black] at (axis cs:2025.8,2100)
+  {secp256k1 break threshold $\approx$1{,}200--1{,}450 logical (Google 2026)};
+\addplot[blue!65!black, mark=*] coordinates {(2026,12)(2027,800)(2028,1600)(2029,8000)(2030,80000)};
+\addlegendentry{IonQ}
+\addplot[orange!85!black, mark=square*] coordinates {(2029,200)(2033,2000)};
+\addlegendentry{IBM: Starling, Blue Jay}
+\addplot[green!55!black, mark=triangle*] coordinates {(2028,256)(2029,1000)};
+\addlegendentry{QuEra: Libra, next gen}
+\addplot[purple!70!black, mark=diamond*] coordinates {(2027,100)(2029,400)};
+\addlegendentry{Quantinuum: Sol, Apollo}
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Vendor logical-qubit roadmaps against the quantum-break threshold}
+(as of November 2026). Points are \emph{published targets, not deliveries}, and
+vendors define ``logical qubit'' differently; error rate and circuit depth matter as
+much as the count. The shaded band is Google Quantum AI's 2026 resource estimate for a
+full secp256k1 break ($\approx$1{,}200--1{,}450 logical qubits); the years at which
+roadmaps cross it (roughly 2028--2033) set the width of the danger zone in
+Figure~\ref{fig:timeline}. Quantinuum's ``Apollo'' is stated as ``hundreds'' of
+logical qubits (plotted $\approx$400, order-of-magnitude); IBM's Blue Jay is a 2033+
+target.}
+\label{fig:roadmaps}
+\end{figure}
+
+\paragraph{The exposure is already real.} Over \textbf{1.7 million BTC} sit in
+pay-to-public-key (P2PK) outputs whose keys are permanently on chain, and by one
+widely cited accounting about \textbf{2.3 million BTC} are both quantum-vulnerable and
+dormant (unmoved for five years or more); reused addresses expose more. All of it is
+attackable under ``harvest-now, decrypt-later'' the moment the hardware exists.
+Bitcoin has no easy upgrade path: post-quantum signatures are an order of magnitude
+or more larger, and migration requires network-wide coordination, which is why the community
+is already debating proposals such as BIP-360.
+
+\subsection{The red flag and the danger zone}
+Three terms make it clearer what to watch for.
+\begin{itemize}[leftmargin=1.5em,itemsep=0.12em]
+  \item \textbf{The red flag:} the moment a quantum computer recovers a \emph{larger}
+    secp256k1 interval key than the best classical solver can. It is a dated event anyone can check, and Breaking
+    BTC is what keeps ``the best classical solver'' current.
+  \item \textbf{Q-Day:} the later point when quantum hardware can break a \emph{full}
+    256-bit key, the Satoshi Line.
+  \item \textbf{The danger zone:} the stretch from the earliest plausible red flag to
+    the latest plausible Q-Day. On today's vendor roadmaps that is roughly 2028 to
+    2033 (Figure~\ref{fig:timeline}).
+\end{itemize}
+The red flag comes first and is the easier signal to read. It is the one Breaking BTC
+is built to catch, in public, on Bitcoin's own curve.
+
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1.0cm, y=0.62cm]
+% x = (year - 2026) * 1.4 ; y = bits / 256 * 9
+% danger zone (behind everything): earliest red flag (2028) to latest Q-Day (2033)
+\fill[gray!12] (2.8,0) rectangle (9.8,9.7);
+% axes and year ticks
+\draw[->] (0,0) -- (11.6,0) node[right, font=\small] {year};
+\draw[->] (0,0) -- (0,10.1) node[above, font=\small, anchor=south west]
+  {largest secp256k1 interval key breakable (bits)};
+\foreach \y/\x in {2026/0,2027/1.4,2028/2.8,2029/4.2,2030/5.6,2031/7.0,2032/8.4,2033/9.8,2034/11.2}
+  {\draw (\x,0) -- (\x,-0.12); \node[anchor=north, font=\scriptsize] at (\x,-0.12) {\y};}
+% y guides
+\draw[gray!55, densely dashed] (0,9) -- (11.2,9);
+\node[anchor=east, font=\scriptsize] at (0,9) {256};
+\node[anchor=east, font=\scriptsize] at (0,3.37) {$\approx$96};
+\node[anchor=west, font=\scriptsize, gray!55!black] at (6.2,9.35) {Satoshi Line};
+% classical frontier: small steps as milestones fall
+\draw[black, very thick] (0,3.30) -- (1.6,3.30) -- (1.6,3.37) -- (4.0,3.37) -- (4.0,3.45)
+  -- (6.6,3.45) -- (6.6,3.52) -- (9.2,3.52) -- (9.2,3.59) -- (11.2,3.59);
+\node[anchor=south west, font=\scriptsize] at (4.4,3.62) {classical 4-h frontier (Breaking BTC)};
+% quantum: zero on secp256k1 until a release has enough logical qubits, then large steps
+\draw[orange!75!black, very thick] (0,0.06) -- (2.8,0.06) -- (2.8,5.6) -- (4.2,5.6) -- (4.2,9.0) -- (11.2,9.0);
+\draw[orange!75!black, very thick, densely dashed] (0,0.16) -- (9.8,0.16) -- (9.8,8.9) -- (11.2,8.9);
+\node[anchor=west, font=\scriptsize, orange!60!black, align=left] at (3.0,1.0)
+  {quantum, fastest published roadmap (solid)\\ and slowest (dashed): zero until a release\\ clears the logical-qubit threshold};
+% red flag and Q-Day markers
+\fill (2.8,3.37) circle (2.6pt);
+\node[anchor=east, font=\scriptsize, align=right] at (2.7,4.6) {red flag (earliest):\\ first quantum step\\ past the classical frontier};
+\fill (4.2,9) circle (2.6pt);
+\fill (9.8,9) circle (2.6pt);
+\node[anchor=south, font=\scriptsize] at (4.2,9.15) {Q-Day (earliest)};
+\node[anchor=south, font=\scriptsize, align=center] at (9.8,9.15) {Q-Day (latest),\\ same step as its red flag};
+% danger-zone extent
+\draw[<->, gray!60!black] (2.8,-0.95) -- (9.8,-0.95);
+\node[anchor=north, font=\scriptsize] at (6.3,-1.0) {danger zone (earliest red flag $\to$ latest Q-Day)};
+\end{tikzpicture}
+\caption{\textbf{Three lines, the red flag, and the danger zone} (illustrative; step
+heights are not to scale). Quantum capability on secp256k1 arrives in \emph{steps}
+tied to hardware releases rather than as a smooth climb: below the logical-qubit
+threshold a machine cannot attack secp256k1 at any key size, because its qubit count
+is set by the 256-bit field, and above it the breakable interval jumps, limited at
+first by circuit depth and error rate and then reaching the full 256 bits. The orange
+steps combine two of the three lines, hardware and attack cost: they are placed at the
+years in which the fastest and slowest published roadmaps first meet the
+$\approx$1{,}200--1{,}450 logical-qubit estimate (Figure~\ref{fig:roadmaps}); these
+are vendor targets, not deliveries. The black line is the classical four-hour frontier,
+which Breaking BTC raises in small steps as milestones fall. The \textbf{red flag} is
+the first quantum step that clears the classical frontier; \textbf{Q-Day} is the step
+that reaches the Satoshi Line; the \textbf{danger zone} spans the earliest plausible
+red flag to the latest plausible Q-Day. On a slow roadmap the red flag and Q-Day can be
+the same step.}
+\label{fig:timeline}
+\end{figure}
+
+\paragraph{A measured posture.} None of this means the sky is falling. It means there
+is a specific, observable line worth watching, and a public instrument pointed at it.
+\textbf{Be there when it crosses.}
+
+\section{Implementation}\label{sec:impl}
+Breaking BTC is a standard Enigma challenge and reuses the existing validation,
+consensus, and payout infrastructure.
+\begin{itemize}[leftmargin=1.5em,itemsep=0.18em]
+  \item \textbf{Challenge contract.} A \texttt{Challenge[Problem, Solution, Verif]}
+    with \texttt{generate(seed)} and a shared \texttt{validate\_btc\_solution()}
+    used by both the offline workbench and the live validator. secp256k1 arithmetic
+    is implemented in pure Python, with \emph{no third-party dependency} on the
+    validator side.
+  \item \textbf{Secret isolation.} The generator writes the solver's
+    \texttt{challenge\_input.json} (only $n$ and the public key $\Q$) into the
+    read-only mount, and the ground-truth private key into \texttt{verif.json}
+    \emph{outside} that mount. The master seed is never persisted.
+  \item \textbf{Runtime.} The validator's hardened profile: four-hour wall clock,
+    \texttt{-{}-network none}, read-only root filesystem, non-root user, NVIDIA RTX
+    PRO 6000 (96\,GB), 24 vCPU, 85\,GB RAM.
+  \item \textbf{Anti-replay and anti-gaming.} Each submission goes through five
+    complete validations, each with its own fresh, independent random key and its own
+    four-hour window, so a memorized answer cannot pass; the submission wins only if
+    all five succeed. The validator set is permissioned, bounding rubber-stamp and
+    Sybil risk.
+  \item \textbf{No precomputation.} Every solve starts from scratch. The interval
+    $[1,2^{n})$ is the same for every instance, so a solver could in principle ship a
+    precomputed table of tame-walk points and reuse it across keys. Our measurements
+    show why this matters: at $n=80$, tables of 2 and 6\,GB made the reference solver
+    3.8 and 5.4 times faster. Such tables are not allowed. Solvers build on an
+    approved base image, and what they add on top of it is held to a small size cap
+    published with the challenge rules. Anything downloaded while the image is built
+    lands in the image and counts toward the cap, and the run itself has no network.
+    A cap of 50\,MB, for example, would limit any table to roughly a 30\% speedup at
+    $n\approx96$.
+  \item \textbf{Reference solver.} The shipped reference is a serious baseline rather
+    than a toy: it wraps \textbf{RCKangaroo} (RetiredCoder), the strongest public GPU
+    kangaroo for secp256k1, and its measured results are in Table~\ref{tab:baseline}.
+    Operational details (build, driver requirements, failure handling) are in the
+    challenge README. Milestones ask entrants to do better than this solver on the
+    one fixed card, by any means (\S\ref{sec:breakthrough}) other than more hardware
+    or precomputed data.
+\end{itemize}
+An automated test suite checks the curve constants against known vectors, generation
+determinism, secret non-leakage, positive, negative and hostile verification, the
+reference wrapper's handling of the GPU solver, and an end-to-end kangaroo solve. The
+developer workbench exercises the full pipeline: generate, solve, verify.
+
+\part{Participation and Observation}
+
+\section{How to participate}
+Breaking BTC operates on \textbf{Enigma, Subnet~63} of Bittensor, with a front door
+at \href{https://qbittensorlabs.com/enigma}{qbittensorlabs.com/enigma}. You build a
+\textbf{containerized solver}: a Docker image that reads a problem instance and emits
+a \texttt{result.json} with the recovered private key, following the Enigma output
+protocol. Any language, any algorithm (GPU kangaroo, rho, or a novel method) is
+admissible; the constraints are the sandbox (four hours, no network, one GPU), no
+precomputed data, and source transparency. Develop offline with the workbench:
+\begin{quote}\small\ttfamily
+python -m workbench test breaking-btc -{}-difficulty 90 -{}-solution ./my\_solver/
+\end{quote}
+
+\textbf{Through Bittensor:} register a hotkey on \textbf{netuid~63}, run your solver,
+and compete in the subnet's incentive mechanism; Subnet~63 validators are the
+decentralized verification layer. \textbf{Directly through qbittensorlabs.com:} pick
+a milestone (an interval width) on the Enigma page, upload your solver, submit an
+entry (anchored to your hotkey with a nominal 0.1~TAO anti-spam fee); it is run in
+five complete validations, each with its own freshly generated key and its own
+four-hour window, all five must succeed, and the prize is paid after review.
+
+\textbf{Prizes} are published per milestone in USD (paid in Subnet~63 Alpha, optional
+USD election); \textbf{eligibility} follows the published rules (18+, no sanctioned
+parties, no insiders); \textbf{winning solutions are published under AGPL-3.0}, so
+each advance becomes shared knowledge. The authoritative terms live in the Enigma
+rules at qbittensorlabs.com; this is orientation only, and makes no representation as
+to token prices or timelines.
+
+\paragraph{An initial design.} This paper describes Breaking BTC as it launches.
+Several settings (the milestone widths, the five-for-five pass rule, the image size
+cap, the validator driver) are first choices based on our own measurements rather
+than on contest experience. We expect to learn a good deal once participants and
+validators start using the challenge, and we will likely adjust these settings as we
+do. Changes will be published on the Enigma page and in the rules.
+
+\section{How progress is observed}
+The \textbf{Enigma milestone board} shows each
+milestone's status (\emph{Incomplete}, \emph{In Review}, \emph{Complete}) and, once
+solved, the winning address and on-chain payout; the highest solved interval is the
+current empirical frontier.
+
+\part{Context}
+
+\section{Relation to Breaking RSA}
+Breaking RSA and Breaking BTC run on identical hardware within an identical four-hour
+budget, so two pillars of modern cryptography, integer factorization and elliptic
+curves, can be tracked against one operational yardstick. They are \emph{not}
+commensurable: a factored modulus and a recovered elliptic-curve key share no common
+security-bit metric, so this is a narrative device rather than a unified measure. What
+it does state is what each yields under one fixed compute envelope. And because
+elliptic curves are the pillar quantum computers break first, Breaking BTC is the one
+whose frontier doubles as a countdown.
+
+\section{Responsible disclosure}
+Breaking BTC operates on deliberately scaled-down intervals and \emph{never} targets
+real, funded keys; instances are freshly generated random keys rather than addresses
+holding value. It does not break, and is not intended to break, live Bitcoin. Should
+any participant's technique, classical or quantum-assisted, demonstrably threaten
+deployed key sizes, qBitTensor Labs is committed to coordinated disclosure with the
+relevant communities before publication.
+
+\appendix
+\section{secp256k1 parameters}
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Field prime & $p = 2^{256}-2^{32}-977$ \\
+Curve & $y^2 = x^3 + 7$ (cofactor $1$) \\
+Order (prime) & $N = \texttt{FFFFFFFF\,FFFFFFFF\,FFFFFFFF\,FFFFFFFE}$ \\
+ & $\phantom{N = {}}\texttt{BAAEDCE6\,AF48A03B\,BFD25E8C\,D0364141}$ \\
+Difficulty & interval bit-width $n$ (private key in $[1,2^n)$); $n\ge64$ for prizes \\
+Wall time & 14{,}400\,s (4 hours) \\
+Compute & RTX PRO 6000 (96\,GB), 24 vCPU, 85\,GB RAM \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Glossary}
+\begin{description}[leftmargin=0pt, labelsep=0.5em, itemsep=0.25em, style=unboxed]
+  \item[secp256k1] Bitcoin's elliptic curve, $y^2 = x^3 + 7$ over $\mathbb{F}_p$ with
+    $p = 2^{256}-2^{32}-977$ and prime group order $N \approx 2^{256}$. Every Bitcoin
+    key lives on it.
+  \item[Satoshi Line] A full Bitcoin key: 256 bits, about $2^{128}$ operations with
+    the best classical method. The top rung of the ladder and Bitcoin's real lock.
+  \item[Bitcoin puzzles] The 2015 ``puzzle'' transactions, with private keys drawn
+    from bounded intervals $[2^{k-1},2^k)$ and many public keys deliberately
+    published; the live public ECDLP frontier. Referred to as ``puzzle~\#$N$'' and
+    kept strictly separate from our funded milestones.
+  \item[Funded milestones] Fresh random keys at interval widths the subnet operator
+    sets, each placed just past the best known solution and published on the Enigma
+    page. Distinct from the 2015 puzzles, and set as the frontier advances.
+  \item[Reference solver] The shipped baseline: a wrapper around RCKangaroo, the best
+    public GPU kangaroo. On the validator card its average run fills the four-hour
+    budget at $n\approx95.5$, and it passes all five validations reliably up to
+    $n\approx93$. The bar entrants must beat.
+  \item[Shor's algorithm] The quantum algorithm that solves the ECDLP (and integer
+    factoring) in polynomial time. On a fixed curve such as secp256k1 its qubit count
+    is set by the field size, not the key's interval, so even a small-interval key
+    needs a near-full-scale machine.
+  \item[Logical qubit] An error-corrected qubit assembled from many physical qubits.
+    Vendors define it differently, so raw counts are not directly comparable.
+  \item[ECDSA.fail] Eigen Labs' open benchmark scoring the leanest quantum circuit for
+    one secp256k1 point addition, on logical qubits $\times$ Toffoli gates. Resource
+    estimates, not hardware runs.
+  \item[Q-Day] The day quantum hardware can break a full 256-bit key.
+  \item[Red flag] The earlier signal: the moment a quantum computer recovers a larger
+    secp256k1 interval key than the best classical solver. The event Breaking BTC
+    is built to catch.
+\end{description}
+
+\section{Selected references}
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.05em]
+  \item Certicom, \emph{SEC 2: Recommended Elliptic Curve Domain Parameters} (secp256k1).
+  \item Pollard, \emph{Monte Carlo methods for index computation mod $p$}, 1978 (rho / kangaroo).
+  \item van Oorschot, Wiener, \emph{Parallel collision search with cryptanalytic applications}, 1999.
+  \item Galbraith, Pollard, Ruprai, \emph{Computing discrete logarithms in an interval}, 2010.
+  \item Shoup, \emph{Lower bounds for discrete logarithms and related problems}, EUROCRYPT 1997.
+  \item Bos, Kaihara, Kleinjung, Lenstra, Montgomery, \emph{Solving a 112-bit prime ECDLP}, 2009.
+  \item Monico et al., \emph{Certicom ECCp-109 solution}, 2002.
+  \item Bitcoin puzzle transaction, privatekeys.pw / btcpuzzlesearch.com (\#130 solved by GPU-pool kangaroo; \#135 solved July 2026, $\sim$5 months on $\sim$200 GPUs).
+  \item Roetteler, Naehrig, Svore, Lauter, \emph{Quantum resource estimates for computing elliptic curve discrete logarithms}, 2017.
+  \item Häner, Jaques, Naehrig, Roetteler, Soeken, \emph{Improved quantum circuits for elliptic curve discrete logarithms}, 2020.
+  \item Webber et al., \emph{The impact of hardware specifications on reaching quantum advantage in the fault-tolerant regime}, AVS Quantum Sci.\ 2022.
+  \item Babbush, Zalcman, Gidney et al., \emph{Securing Elliptic Curve Cryptocurrencies against Quantum Vulnerabilities: Resource Estimates and Mitigations}, Google Quantum AI (with Ethereum Foundation and Stanford), March 2026. \href{https://quantumai.google/static/site-assets/downloads/cryptocurrency-whitepaper.pdf}{quantumai.google/\dots/cryptocurrency-whitepaper.pdf}.
+  \item Project Eleven, \emph{Q-Day Prize: 15-bit ECC key broken on quantum hardware} (Giancarlo Lelli), 24 April 2026; prior public record 6 bits, September 2025.
+  \item Eigen Labs, \emph{ECDSA.fail}: open benchmark for minimal quantum circuits attacking secp256k1 (logical qubits $\times$ Toffoli gates), launched 30 May 2026. \href{https://ecdsa.fail}{ecdsa.fail}.
+  \item Quantum hardware roadmaps (logical-qubit targets): IonQ, IBM, QuEra, and Quantinuum roadmap pages, accessed November 2026.
+  \item NIST, \emph{FIPS 203/204/205 post-quantum standards}, 2024 (the quantum-resistant contrast).
+\end{enumerate}
+
+\vfill
+\begin{center}\small\itshape
+qBitTensor Labs: advancing quantum computing and cryptographic science on
+decentralized infrastructure. Enigma / Subnet~63. This document is a technical
+proposal and is subject to revision; economic terms are governed by the official
+rules published at qbittensorlabs.com.
+\end{center}
+
+\end{document}

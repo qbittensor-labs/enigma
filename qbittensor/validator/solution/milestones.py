@@ -22,6 +22,8 @@ from qbittensor.validator.solution.challenge_inputs.mock_solution_setup import m
 from qbittensor.validator.solution.solution_validations.mock_solution import run as run_mock_solution
 from qbittensor.validator.solution.challenge_inputs.breaking_rsa_setup import breaking_rsa_setup
 from qbittensor.validator.solution.solution_validations.breaking_rsa_solution import run as run_breaking_rsa
+from qbittensor.validator.solution.challenge_inputs.breaking_btc_setup import breaking_btc_setup
+from qbittensor.validator.solution.solution_validations.breaking_btc_solution import run as run_breaking_btc
 from qbittensor.validator.solution.challenge_inputs.hqp_setup import hqp_setup
 from qbittensor.validator.solution.solution_validations.hqp_solution import run as run_hqp
 from qbittensor.validator.solution.exceptions.invalid_solution import InvalidSolutionError
@@ -60,6 +62,9 @@ class MilestoneHandlers:
 MOCK_CHALLENGE_ID = "b513b40c-ecab-4d9c-b146-e1ffb357113b"
 BREAKING_RSA_CHALLENGE_ID = "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
 HQP_CHALLENGE_ID = "d4c3b2a1-f6e5-4b7a-9c8d-1e0f3a2b5c4d"
+# Breaking BTC (scaled interval ECDLP on secp256k1). Synthetic id for staging;
+# replace with the platform-issued challenge UUID at launch.
+BREAKING_BTC_CHALLENGE_ID = "b17c0139-2a4d-4e6f-8a1b-2c3d4e5f6a7b"
 
 MILESTONE_REGISTRY: dict[str, MilestoneHandlers] = {
     # Mock challenge used for testing private/public key (Ed25519) validation.
@@ -74,6 +79,12 @@ MILESTONE_REGISTRY: dict[str, MilestoneHandlers] = {
     BREAKING_RSA_CHALLENGE_ID: MilestoneHandlers(
         setup=breaking_rsa_setup,
         validate=run_breaking_rsa,
+    ),
+    # Breaking BTC (scaled interval ECDLP on Bitcoin's secp256k1 curve).
+    # Pure integer / elliptic-curve verification (k·G == Q + planted-key match).
+    BREAKING_BTC_CHALLENGE_ID: MilestoneHandlers(
+        setup=breaking_btc_setup,
+        validate=run_breaking_btc,
     ),
     # Hardening Quantum Proof (peaked circuits) challenge.
     # Downloads QASM circuit from platform API during setup.

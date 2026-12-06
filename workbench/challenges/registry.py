@@ -34,11 +34,13 @@ from pathlib import Path
 from typing import Any, Callable
 
 from workbench.challenges import breaking_rsa as breaking_rsa_challenge
+from workbench.challenges import breaking_btc as breaking_btc_challenge
 from workbench.challenges import hardening_quantum_proof as hqp_challenge
 from workbench.challenges import mock as mock_challenge
 from workbench.verifier import (
     VerifyResult,
     verify_breaking_rsa,
+    verify_breaking_btc,
     verify_hardening_quantum_proof,
     verify_mock,
 )
@@ -85,6 +87,12 @@ def _write_breaking_rsa_input(mount_dir: str, problem) -> None:
         json.dump(problem.to_dict(), f)
 
 
+def _write_breaking_btc_input(mount_dir: str, problem) -> None:
+    path = os.path.join(mount_dir, "challenge_input.json")
+    with open(path, "w") as f:
+        json.dump(problem.to_dict(), f)
+
+
 def _write_hqp_input(mount_dir: str, challenge_id: str, difficulty: int, host_qasm_path: str) -> None:
     qasm_dest = os.path.join(mount_dir, "circuit.qasm")
     shutil.copy2(host_qasm_path, qasm_dest)
@@ -126,6 +134,30 @@ def _prepare_breaking_rsa(difficulty: int, seed: int | None, **_kwargs) -> Prepa
         load_solution=Solution.from_json_file,
         verify=verify_breaking_rsa,
         entry_points=["breaking_rsa.py"],
+    )
+
+
+def _prepare_breaking_btc(difficulty: int, seed: int | None = None, **_kwargs) -> PreparedChallenge:
+    from qbittensor.challenges.breaking_btc import Solution
+
+    problem, verif, seed_used = breaking_btc_challenge.generate_breaking_btc(
+        n_bits=difficulty, difficulty=difficulty, seed=seed
+    )
+    return PreparedChallenge(
+        type_id="breaking_btc",
+        problem=problem,
+        verif=verif,
+        problem_json=problem.to_json(),
+        problem_summary={
+            "Interval n: ": difficulty,
+            "Key range:  ": f"[1, 2^{difficulty})",
+            "Problem:    ": problem.to_json(),
+        },
+        seed_used=seed_used,
+        write_input=lambda mount: _write_breaking_btc_input(mount, problem),
+        load_solution=Solution.from_json_file,
+        verify=verify_breaking_btc,
+        entry_points=["breaking_btc.py"],
     )
 
 
@@ -193,6 +225,16 @@ SPECS: tuple[ChallengeSpec, ...] = (
         aliases=("breaking_rsa",),
         help="Factor a random semiprime.",
         extra_flags="--difficulty (bit-width, default 300), --seed",
+    ),
+    ChallengeSpec(
+        slug="breaking-btc",
+        type_id="breaking_btc",
+        default_difficulty=40,
+        entry_points=["breaking_btc.py"],
+        prepare=_prepare_breaking_btc,
+        aliases=("breaking_btc",),
+        help="Recover a private key from a public key on secp256k1 (interval ECDLP).",
+        extra_flags="--difficulty (interval bit-width n, default 40), --seed",
     ),
     ChallengeSpec(
         slug="hardening-quantum-proof",

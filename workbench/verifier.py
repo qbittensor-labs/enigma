@@ -64,6 +64,37 @@ def verify_breaking_rsa(problem, solution, verif) -> VerifyResult:
         )
 
 
+def verify_breaking_btc(problem, solution, verif) -> VerifyResult:
+    """Verify a Breaking BTC (interval ECDLP on secp256k1) solution."""
+    from qbittensor.challenges.breaking_btc import validate_btc_solution
+
+    try:
+        success, reason = validate_btc_solution(
+            solution, verif, problem, require_success_status=False
+        )
+    except Exception as e:
+        return VerifyResult(passed=False, message=f"Verification error: {e}")
+
+    if success:
+        return VerifyResult(
+            passed=True,
+            message=f"Correct private key recovered (interval bit-width n={verif.n_bits})",
+        )
+    if solution.k is None:
+        return VerifyResult(
+            passed=False,
+            message="Verification error: solution has no private key (k is None)",
+            expected=f"k in [1, 2^{verif.n_bits})",
+            actual="None",
+        )
+    return VerifyResult(
+        passed=False,
+        message=reason or "Incorrect private key",
+        expected=f"the key generating Q on secp256k1",
+        actual=str(solution.k),
+    )
+
+
 def verify_hardening_quantum_proof(problem, solution, verif) -> VerifyResult:
     """Verify a Hardening Quantum Proof solution."""
     from qbittensor.challenges.hardening_quantum_proof import validate_hqp_solution
