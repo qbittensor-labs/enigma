@@ -33,13 +33,16 @@ enigma-workbench test breaking-rsa \
 enigma-workbench test hardening-quantum-proof --difficulty 0 \
     --solution workbench/challenges/hardening_quantum_proof/example_solution/
 
+enigma-workbench test breaking-btc --difficulty 24 --mode direct \
+    --solution workbench/challenges/breaking_btc/example_solution/
+
 enigma-workbench test mock \
     --solution workbench/challenges/mock_challenge/example_solution/
 ```
 
 `test CHALLENGE` is the full pipeline (generate, build, run, validate, verify).
-`run` is an alias. Slugs: `breaking-rsa`, `hardening-quantum-proof`, `mock`
-(underscores work). `enigma-workbench challenges` lists them.
+`run` is an alias. Slugs: `breaking-rsa`, `hardening-quantum-proof`,
+`breaking-btc`, `mock` (underscores work). `enigma-workbench challenges` lists them.
 
 ```bash
 enigma-workbench build --solution ./my_solver/     # Docker image only
@@ -61,7 +64,7 @@ Solver dirs you add under `workbench/challenges/<name>/` are gitignored
 | `--solution <path>` | Solution directory (`Dockerfile` for Docker mode) |
 | `--mode docker\|direct` | `docker` (default) or local subprocess |
 | `--difficulty <int>` | Meaning depends on the challenge |
-| `--seed <int>` | Breaking RSA |
+| `--seed <int>` | Breaking RSA and Breaking BTC |
 | `--circuit <id>` | Hardening Quantum Proof sample (default: random) |
 | `--private-key` / `--public-key` | Mock keys (example has a baked-in key) |
 | `--wall-time <secs>` | Max runtime (default 14400, matches validator) |

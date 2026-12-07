@@ -176,7 +176,7 @@ def _docker_preflight(solution: str, wall_time, allow_network) -> None:
 @click.option("--solution", required=True, type=click.Path(exists=True), help="Path to solution directory")
 @click.option("--mode", type=click.Choice(["docker", "direct"]), default="docker", help="Execution mode")
 @click.option("--difficulty", type=int, default=None, help="Challenge difficulty (meaning varies by challenge)")
-@click.option("--seed", type=int, default=None, help="Random seed (Breaking RSA)")
+@click.option("--seed", type=int, default=None, help="Random seed (Breaking RSA, Breaking BTC)")
 @click.option("--circuit", default=None, help="Sample circuit ID (Hardening Quantum Proof)")
 @click.option("--private-key", default=None, help="Ed25519 private key hex (mock)")
 @click.option("--public-key", default=None, help="Ed25519 public key hex (mock)")
