@@ -20,13 +20,13 @@
 
 By leveraging Bittensor's incentive layer, Enigma turns critical security research into a transparent, competitive, and publicly verifiable process. Winners drain prize pools, and successful solutions are open-sourced to advance the ecosystem. None of this works without Bittensor: network emissions fund the prize pools, validators verify solutions and govern payouts, and the permissionless design brings solvers in from inside and outside the ecosystem.
 
-> **Current Focus**: Breaking today to build a better tomorrow. Two challenges — Breaking RSA and Hardening Quantum Proof — are live, each developed and launched in collaboration with a high-profile partner with deep expertise in the field. The subnet pioneers Bittensor's Treasury Wallet feature to fund challenge prize pools.
+> **Current Focus**: Breaking today to build a better tomorrow. Three challenges are live: Breaking RSA, Hardening Quantum Proof (peaked circuits), and Breaking BTC. Breaking RSA and Hardening Quantum Proof were launched with Terra Quantum and BlueQubit. The subnet pioneers Bittensor's Treasury Wallet feature to fund challenge prize pools.
 
 ---
 
 ## How Enigma Works
 
-1. **Challenges are posted** with funded prize pools in SN63 Alpha. Each challenge is developed and launched in collaboration with a high-profile collaborator with expertise in the field — Terra Quantum for Breaking RSA, BlueQubit for Hardening Quantum Proof.
+1. **Challenges are posted** with funded prize pools in SN63 Alpha. Breaking RSA was launched with [Terra Quantum](https://terraquantum.swiss/news/breaking-rsa-challenge-cryptanalysis/), Hardening Quantum Proof with [BlueQubit](https://www.bluequbit.io), and Breaking BTC targets the elliptic-curve discrete logarithm on Bitcoin's curve.
 2. **Participants compete** by submitting verified solutions (source code, not just answers). Unlimited resubmissions allowed; each submission carries a small TAO fee. Test on the [workbench](workbench/README.md) first — [Miner Setup](#miner-setup).
 3. **Validators** score and verify solutions. A dedicated mechanism directs *all* miner emissions into the Treasury Wallet so they can accumulate into prize pools. Validators later vote on any disbursement.
 4. **Winner takes all** — the first valid solution drains the prize. Proof is on-chain.
@@ -106,6 +106,12 @@ Developed and launched in collaboration with [BlueQubit](https://www.bluequbit.i
 Given a quantum circuit, find the peaked state — the output with a disproportionately high measurement probability. Peaked circuits can serve as quantum proofs: verifiable tests that a real quantum computer can solve but a classical system cannot. If classical solvers can crack them, the proof doesn't hold.
 
 See the [Hardening Quantum Proof challenge README](workbench/challenges/hardening_quantum_proof/README.md), [workbench](workbench/README.md), and [Miner Guide](qbittensor/miner/README.md).
+
+### Breaking BTC — Live
+
+Recover a secp256k1 private key from its public key when the key is known to lie in a bounded interval. That is the elliptic-curve discrete logarithm Bitcoin's security rests on. Solutions run on the same validator hardware and 4-hour limit as the other challenges, and a submission has to pass five independent keys.
+
+See the [Breaking BTC challenge README](workbench/challenges/breaking_btc/README.md), [workbench](workbench/README.md), and [Miner Guide](qbittensor/miner/README.md).
 
 ### Breaking Treasury Wallets — Closed
 
