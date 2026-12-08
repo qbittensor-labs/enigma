@@ -179,14 +179,22 @@ data/
 # Proposals
 proposals
 
-# Private/test solutions (never publish)
-workbench/challenges/*/test_solution/
-workbench/challenges/*/participant_solution/
-
-# User solvers and unpublished challenge types. Shipped example_solution,
-# sample_circuits, READMEs, and the three challenge packages stay tracked.
-workbench/challenges/*/
+# Shipped workbench examples stay tracked. Everything else under
+# workbench/challenges/ is local: unpublished challenge modules, user
+# solvers, test_solution/, and participant_solution/.
+#
+# Git will not re-include a file inside an excluded directory, so each
+# shipped challenge directory is un-ignored before its README,
+# example_solution/, and sample_circuits/.
+workbench/challenges/*
+!workbench/challenges/__init__.py
+!workbench/challenges/registry.py
+!workbench/challenges/breaking_rsa.py
+!workbench/challenges/breaking_btc.py
+!workbench/challenges/hardening_quantum_proof.py
+!workbench/challenges/mock.py
 !workbench/challenges/breaking_rsa/
+!workbench/challenges/breaking_btc/
 !workbench/challenges/hardening_quantum_proof/
 !workbench/challenges/mock_challenge/
 workbench/challenges/*/*
@@ -195,15 +203,12 @@ workbench/challenges/*/*
 !workbench/challenges/*/example_solution/**
 !workbench/challenges/*/sample_circuits/
 !workbench/challenges/*/sample_circuits/**
-workbench/challenges/*.py
-!workbench/challenges/__init__.py
-!workbench/challenges/breaking_rsa.py
-!workbench/challenges/breaking_btc.py
-!workbench/challenges/hardening_quantum_proof.py
-!workbench/challenges/mock.py
-!workbench/challenges/registry.py
 
-# Written by enigma-workbench test/build; zip this dir, do not commit it.
+# example_solution/** above re-includes anything under the shipped solver,
+# so bytecode has to be excluded again. enigma_challenges/ is written by
+# enigma-workbench test/build; zip that dir, do not commit it.
+workbench/challenges/*/example_solution/**/__pycache__/
+workbench/challenges/*/example_solution/**/*.py[cod]
 workbench/challenges/*/example_solution/enigma_challenges/
 
 # macOS
